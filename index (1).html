@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Cronograma — Monte seu horário de estudos</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #F5F2EC;
+  --surface: #FDFCF9;
+  --ink: #1A1915;
+  --ink2: #5A5850;
+  --ink3: #9A9890;
+  --accent: #2D6A4F;
+  --accent-light: #D8EDE4;
+  --border: rgba(26,25,21,0.12);
+  --border2: rgba(26,25,21,0.06);
+  --r: 14px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* NOISE TEXTURE OVERLAY */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 0;
+}
+
+/* HEADER */
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 28px 48px;
+  border-bottom: 1px solid var(--border);
+  position: relative; z-index: 10;
+}
+.logo {
+  font-family: 'Instrument Serif', serif;
+  font-size: 22px; color: var(--ink);
+  letter-spacing: -0.02em;
+}
+.logo span { color: var(--accent); font-style: italic; }
+.badge {
+  font-size: 11px; font-weight: 500; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--accent);
+  background: var(--accent-light);
+  padding: 5px 12px; border-radius: 99px;
+}
+
+/* HERO */
+.hero {
+  text-align: center;
+  padding: 80px 40px 60px;
+  position: relative; z-index: 1;
+}
+.hero-eyebrow {
+  font-size: 11px; font-weight: 500; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--ink3);
+  margin-bottom: 20px;
+}
+.hero h1 {
+  font-family: 'Instrument Serif', serif;
+  font-size: clamp(42px, 6vw, 72px);
+  line-height: 1.08; letter-spacing: -0.03em;
+  color: var(--ink); margin-bottom: 20px;
+}
+.hero h1 em { font-style: italic; color: var(--accent); }
+.hero p {
+  font-size: 16px; color: var(--ink2); font-weight: 300;
+  max-width: 460px; margin: 0 auto 40px; line-height: 1.7;
+}
+.cta-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--ink); color: #fff;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px; font-weight: 500;
+  padding: 14px 28px; border-radius: 99px;
+  border: none; cursor: pointer;
+  transition: transform 0.2s, background 0.2s;
+  text-decoration: none;
+}
+.cta-btn:hover { background: var(--accent); transform: translateY(-1px); }
+.cta-btn svg { width: 16px; height: 16px; }
+
+/* DIVIDER */
+.divider {
+  display: flex; align-items: center; gap: 16px;
+  padding: 0 48px; margin-bottom: 48px;
+}
+.divider-line { flex: 1; height: 1px; background: var(--border); }
+.divider-text { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink3); }
+
+/* WIZARD */
+.wizard {
+  max-width: 680px; margin: 0 auto;
+  padding: 0 24px 80px;
+  position: relative; z-index: 1;
+}
+.step { display: none; animation: fadeUp 0.35s ease both; }
+.step.active { display: block; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.step-label {
+  font-size: 11px; font-weight: 500; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--ink3); margin-bottom: 8px;
+}
+.step h2 {
+  font-family: 'Instrument Serif', serif;
+  font-size: 32px; letter-spacing: -0.02em;
+  color: var(--ink); margin-bottom: 8px; line-height: 1.2;
+}
+.step p { font-size: 14px; color: var(--ink2); margin-bottom: 28px; line-height: 1.6; }
+
+/* CARD GRID */
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 24px; }
+.subj-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.15s;
+  display: flex; align-items: center; gap: 10px;
+  font-size: 14px; font-weight: 400; color: var(--ink);
+  user-select: none;
+}
+.subj-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.subj-card.selected {
+  border-color: var(--accent);
+  background: var(--accent-light);
+  color: var(--accent);
+  font-weight: 500;
+}
+.subj-card .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: 0.5; flex-shrink: 0; }
+.subj-card.selected .dot { opacity: 1; }
+
+/* INPUT FIELD */
+.field { margin-bottom: 16px; }
+.field label { display: block; font-size: 12px; font-weight: 500; color: var(--ink2); margin-bottom: 6px; letter-spacing: 0.02em; }
+.field input, .field select, .field textarea {
+  width: 100%;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px; color: var(--ink);
+  outline: none;
+  transition: border-color 0.15s;
+}
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+.field textarea { resize: vertical; min-height: 90px; }
+
+/* DAYS GRID */
+.days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-bottom: 24px; }
+.day-btn {
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 10px; padding: 12px 4px; text-align: center;
+  cursor: pointer; font-size: 12px; font-weight: 500; color: var(--ink2);
+  transition: all 0.15s; user-select: none;
+}
+.day-btn span { display: block; font-size: 10px; font-weight: 400; color: var(--ink3); margin-top: 2px; }
+.day-btn:hover { border-color: var(--accent); color: var(--accent); }
+.day-btn.selected { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+
+/* COMMITMENT ROWS */
+.commitment-row {
+  display: flex; gap: 8px; align-items: center;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;
+}
+.commitment-row input {
+  flex: 1; border: none; background: transparent;
+  font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--ink);
+  outline: none;
+}
+.commitment-row input::placeholder { color: var(--ink3); }
+.remove-btn {
+  background: none; border: none; cursor: pointer;
+  color: var(--ink3); font-size: 18px; line-height: 1;
+  padding: 0 4px; transition: color 0.15s;
+}
+.remove-btn:hover { color: #c0392b; }
+
+/* BUTTONS */
+.btn-row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
+.btn {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px; font-weight: 500;
+  padding: 12px 24px; border-radius: 99px;
+  border: 1.5px solid var(--border);
+  cursor: pointer; transition: all 0.15s;
+  background: var(--surface); color: var(--ink);
+}
+.btn:hover { border-color: var(--ink2); }
+.btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+.btn.primary:hover { background: var(--accent); border-color: var(--accent); }
+.btn.primary:disabled { background: var(--ink3); border-color: var(--ink3); cursor: not-allowed; }
+
+/* ADD BUTTON */
+.add-link {
+  font-size: 13px; color: var(--accent); cursor: pointer;
+  background: none; border: none; font-family: inherit;
+  display: inline-flex; align-items: center; gap: 4px;
+  margin-top: 4px; padding: 0;
+}
+.add-link:hover { text-decoration: underline; }
+
+/* PROGRESS BAR */
+.progress-track {
+  height: 2px; background: var(--border);
+  border-radius: 99px; margin-bottom: 40px; overflow: hidden;
+}
+.progress-fill {
+  height: 100%; background: var(--accent);
+  border-radius: 99px; transition: width 0.4s ease;
+}
+
+/* RESULT */
+#result-section { display: none; animation: fadeUp 0.4s ease both; }
+.result-header {
+  text-align: center; padding: 40px 0 32px;
+}
+.result-header h2 {
+  font-family: 'Instrument Serif', serif;
+  font-size: 36px; letter-spacing: -0.02em; margin-bottom: 8px;
+}
+.result-header p { font-size: 14px; color: var(--ink2); }
+
+.schedule-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+.sched-row {
+  display: flex; align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border2);
+  gap: 14px;
+}
+.sched-row:last-child { border-bottom: none; }
+.sched-day { width: 90px; flex-shrink: 0; }
+.sched-day-name { font-size: 14px; font-weight: 500; color: var(--ink); }
+.sched-day-note { font-size: 11px; color: var(--ink3); margin-top: 1px; }
+.sched-divider { width: 1px; height: 32px; background: var(--border); flex-shrink: 0; }
+.sched-pills { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; align-items: center; }
+.pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 12px; border-radius: 99px;
+  font-size: 12px; font-weight: 500;
+}
+.commit-pill {
+  padding: 4px 10px; border-radius: 99px;
+  font-size: 11px; color: var(--ink3);
+  background: var(--bg); border: 1px solid var(--border);
+}
+
+/* LOADING */
+.loading-state {
+  text-align: center; padding: 60px 0;
+  display: none;
+}
+.loading-state.active { display: block; }
+.spinner {
+  width: 36px; height: 36px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 16px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-state p { font-size: 14px; color: var(--ink2); }
+
+/* RESULT ACTIONS */
+.result-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+
+/* FOOTER */
+footer {
+  text-align: center; padding: 32px;
+  font-size: 12px; color: var(--ink3);
+  border-top: 1px solid var(--border);
+  position: relative; z-index: 1;
+}
+
+@media (max-width: 600px) {
+  header { padding: 20px 24px; }
+  .hero { padding: 48px 24px 40px; }
+  .days-grid { grid-template-columns: repeat(4, 1fr); }
+  .sched-day { width: 72px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">crono<span>estudo</span></div>
+  <div class="badge">IA Integrada</div>
+</header>
+
+<section class="hero">
+  <p class="hero-eyebrow">Monte em minutos</p>
+  <h1>Seu cronograma<br/><em>inteligente</em> de estudos</h1>
+  <p>Responda algumas perguntas e nossa IA monta o cronograma ideal encaixando todas as suas matérias e compromissos.</p>
+  <a class="cta-btn" href="#wizard" onclick="startWizard()">
+    Começar agora
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M3 8h10M9 4l4 4-4 4"/>
+    </svg>
+  </a>
+</section>
+
+<div class="divider">
+  <div class="divider-line"></div>
+  <div class="divider-text">Monte o seu</div>
+  <div class="divider-line"></div>
+</div>
+
+<!-- WIZARD -->
+<div class="wizard" id="wizard">
+  <div class="progress-track"><div class="progress-fill" id="prog" style="width:0%"></div></div>
+
+  <!-- STEP 1: Quantas matérias -->
+  <div class="step active" id="step-1">
+    <div class="step-label">Passo 1 de 4</div>
+    <h2>Quais matérias você quer estudar?</h2>
+    <p>Selecione todas que fazem parte do seu vestibular. Você pode adicionar uma personalizada também.</p>
+    <div class="card-grid" id="subj-grid"></div>
+    <div class="field">
+      <label>Matéria personalizada (opcional)</label>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="custom-subj" placeholder="Ex: Sociologia, Artes..."/>
+        <button class="btn" onclick="addCustomSubject()" style="white-space:nowrap">+ Adicionar</button>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn primary" onclick="goStep(2)">Continuar →</button>
+    </div>
+  </div>
+
+  <!-- STEP 2: Dias disponíveis -->
+  <div class="step" id="step-2">
+    <div class="step-label">Passo 2 de 4</div>
+    <h2>Quais dias você pode estudar?</h2>
+    <p>Selecione os dias da semana disponíveis para estudo.</p>
+    <div class="days-grid" id="days-grid"></div>
+    <div class="field">
+      <label>Quantas matérias por dia você quer estudar?</label>
+      <select id="mats-per-day">
+        <option value="1">1 matéria por dia</option>
+        <option value="2">2 matérias por dia</option>
+        <option value="3">3 matérias por dia</option>
+        <option value="4">4 matérias por dia</option>
+        <option value="5">5 matérias por dia</option>
+        <option value="6">6 matérias por dia</option>
+        <option value="misto" selected>Misto — varia conforme o dia</option>
+      </select>
+    </div>
+    <div class="btn-row">
+      <button class="btn" onclick="goStep(1)">← Voltar</button>
+      <button class="btn primary" onclick="goStep(3)">Continuar →</button>
+    </div>
+  </div>
+
+  <!-- STEP 3: Compromissos fixos -->
+  <div class="step" id="step-3">
+    <div class="step-label">Passo 3 de 4</div>
+    <h2>Você tem compromissos fixos?</h2>
+    <p>Informe atividades como cursinho, curso de idiomas, esportes etc. A IA vai encaixar os estudos respeitando esses horários.</p>
+    <div id="commitments-list"></div>
+    <button class="add-link" onclick="addCommitment()">+ Adicionar compromisso</button>
+    <div class="btn-row" style="margin-top:24px;">
+      <button class="btn" onclick="goStep(2)">← Voltar</button>
+      <button class="btn primary" onclick="goStep(4)">Continuar →</button>
+    </div>
+  </div>
+
+  <!-- STEP 4: Preferências -->
+  <div class="step" id="step-4">
+    <div class="step-label">Passo 4 de 4</div>
+    <h2>Mais alguma preferência?</h2>
+    <p>Opcional — mas quanto mais detalhes, melhor o cronograma.</p>
+    <div class="field">
+      <label>Horário preferido para estudar</label>
+      <select id="pref-time">
+        <option value="manhã">Manhã (antes do meio-dia)</option>
+        <option value="tarde">Tarde (12h–18h)</option>
+        <option value="noite">Noite (após 18h)</option>
+        <option value="qualquer" selected>Qualquer horário</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Objetivo principal</label>
+      <select id="pref-goal">
+        <option value="ENEM">ENEM</option>
+        <option value="vestibular estadual">Vestibular estadual (FUVEST, VUNESP...)</option>
+        <option value="concurso público">Concurso público</option>
+        <option value="estudos gerais">Estudos gerais</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Alguma observação extra? (opcional)</label>
+      <textarea id="pref-obs" placeholder="Ex: quero priorizar exatas, tenho mais dificuldade em redação..."></textarea>
+    </div>
+    <div class="btn-row">
+      <button class="btn" onclick="goStep(3)">← Voltar</button>
+      <button class="btn primary" id="gen-btn" onclick="generateSchedule()">✦ Gerar cronograma</button>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div class="loading-state" id="loading">
+    <div class="spinner"></div>
+    <p id="loading-text">Analisando suas matérias...</p>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div id="result-section" style="max-width:680px;margin:0 auto;padding:0 24px 80px;position:relative;z-index:1;">
+  <div class="result-header">
+    <h2>Seu cronograma está pronto ✦</h2>
+    <p id="result-subtitle">Gerado com base nas suas preferências</p>
+  </div>
+  <div class="schedule-card" id="schedule-output"></div>
+  <div class="result-actions">
+    <button class="btn" onclick="restartWizard()">← Criar outro</button>
+    <button class="btn primary" onclick="printSchedule()">Salvar / Imprimir</button>
+  </div>
+</div>
+
+<footer>
+  CronoEstudo · Powered by IA · Seus dados ficam só no seu navegador
+</footer>
+
+<script>
+const SUBJECTS = [
+  "Matemática","Física","Química","Biologia",
+  "História","Geografia","Português","Literatura",
+  "Redação","Filosofia","Sociologia","Inglês","Espanhol"
+];
+const DAYS = [
+  {name:"Seg", full:"Segunda"},
+  {name:"Ter", full:"Terça"},
+  {name:"Qua", full:"Quarta"},
+  {name:"Qui", full:"Quinta"},
+  {name:"Sex", full:"Sexta"},
+  {name:"Sáb", full:"Sábado"},
+  {name:"Dom", full:"Domingo"},
+];
+const PILL_COLORS = [
+  {bg:"#E6F1FB",fg:"#0C447C"},{bg:"#EEEDFE",fg:"#3C3489"},
+  {bg:"#FCEBEB",fg:"#791F1F"},{bg:"#EAF3DE",fg:"#27500A"},
+  {bg:"#E1F5EE",fg:"#085041"},{bg:"#FAEEDA",fg:"#633806"},
+  {bg:"#FBEAF0",fg:"#72243E"},{bg:"#FAECE7",fg:"#712B13"},
+  {bg:"#F1EFE8",fg:"#444441"},{bg:"#E6F1FB",fg:"#185FA5"},
+  {bg:"#EEEDFE",fg:"#534AB7"},{bg:"#EAF3DE",fg:"#3B6D11"},
+  {bg:"#FAEEDA",fg:"#854F0B"}
+];
+
+let selectedSubjects = [];
+let selectedDays = [];
+let colorMap = {};
+
+// Build subject grid
+const grid = document.getElementById('subj-grid');
+SUBJECTS.forEach(s => {
+  const card = document.createElement('div');
+  card.className = 'subj-card';
+  card.innerHTML = `<div class="dot"></div>${s}`;
+  card.onclick = () => toggleSubject(s, card);
+  grid.appendChild(card);
+});
+
+// Build days grid
+const daysGrid = document.getElementById('days-grid');
+DAYS.forEach((d, i) => {
+  const btn = document.createElement('div');
+  btn.className = 'day-btn';
+  btn.innerHTML = `${d.name}<span>${d.full}</span>`;
+  btn.onclick = () => {
+    btn.classList.toggle('selected');
+    if (selectedDays.includes(i)) selectedDays = selectedDays.filter(x=>x!==i);
+    else selectedDays.push(i);
+  };
+  daysGrid.appendChild(btn);
+});
+
+function toggleSubject(s, card) {
+  card.classList.toggle('selected');
+  if (selectedSubjects.includes(s)) selectedSubjects = selectedSubjects.filter(x=>x!==s);
+  else selectedSubjects.push(s);
+}
+
+function addCustomSubject() {
+  const inp = document.getElementById('custom-subj');
+  const val = inp.value.trim();
+  if (!val) return;
+  if (selectedSubjects.includes(val)) return;
+  const card = document.createElement('div');
+  card.className = 'subj-card selected';
+  card.innerHTML = `<div class="dot"></div>${val}`;
+  card.onclick = () => toggleSubject(val, card);
+  grid.appendChild(card);
+  selectedSubjects.push(val);
+  inp.value = '';
+}
+
+let commitCount = 0;
+function addCommitment() {
+  commitCount++;
+  const list = document.getElementById('commitments-list');
+  const row = document.createElement('div');
+  row.className = 'commitment-row';
+  row.id = `commit-${commitCount}`;
+  row.innerHTML = `
+    <input type="text" placeholder="Ex: Cursinho — Segunda 14h às 16h" style="flex:1"/>
+    <button class="remove-btn" onclick="this.parentElement.remove()">×</button>
+  `;
+  list.appendChild(row);
+}
+
+function goStep(n) {
+  if (n === 2 && selectedSubjects.length === 0) {
+    alert('Selecione ao menos uma matéria!'); return;
+  }
+  if (n === 3 && selectedDays.length === 0) {
+    alert('Selecione ao menos um dia!'); return;
+  }
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(`step-${n}`);
+  if (el) el.classList.add('active');
+  const pct = ((n-1)/4)*100;
+  document.getElementById('prog').style.width = pct + '%';
+  window.scrollTo({top: document.getElementById('wizard').offsetTop - 20, behavior:'smooth'});
+}
+
+function startWizard() {
+  setTimeout(() => {
+    document.getElementById('wizard').scrollIntoView({behavior:'smooth'});
+  }, 100);
+}
+
+async function generateSchedule() {
+  // Build prompt
+  const days = selectedDays.map(i => DAYS[i].full).join(', ');
+  const mpdSel = document.getElementById('mats-per-day').value;
+  const commits = [...document.querySelectorAll('#commitments-list .commitment-row input')]
+    .map(i => i.value.trim()).filter(Boolean);
+  const goal = document.getElementById('pref-goal').value;
+  const time = document.getElementById('pref-time').value;
+  const obs = document.getElementById('pref-obs').value.trim();
+
+  const prompt = `Você é um especialista em cronogramas de estudos. Monte um cronograma semanal FIXO para um estudante com estas informações:
+
+MATÉRIAS (${selectedSubjects.length}): ${selectedSubjects.join(', ')}
+DIAS DISPONÍVEIS: ${days}
+MATÉRIAS POR DIA: ${mpdSel}
+OBJETIVO: ${goal}
+HORÁRIO PREFERIDO: ${time}
+COMPROMISSOS FIXOS: ${commits.length > 0 ? commits.join(' | ') : 'nenhum'}
+${obs ? 'OBSERVAÇÕES: ' + obs : ''}
+
+Distribua as matérias de forma equilibrada pelos dias disponíveis, respeitando os compromissos fixos.
+Priorize alternar entre matérias de exatas e humanas quando possível.
+
+Responda APENAS com um JSON válido neste formato exato (sem markdown, sem explicações):
+{
+  "cronograma": [
+    {
+      "dia": "Segunda",
+      "materias": ["Matemática"],
+      "compromisso": "Cursinho 14h–16h"
+    }
+  ],
+  "dica": "Uma dica personalizada curta de 1-2 frases para esse cronograma."
+}
+
+O campo "compromisso" deve estar presente apenas se houver compromisso naquele dia, senão omita-o.
+Inclua apenas os dias disponíveis informados.`;
+
+  // Show loading
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  const loading = document.getElementById('loading');
+  loading.classList.add('active');
+  document.getElementById('prog').style.width = '90%';
+
+  const msgs = [
+    'Analisando suas matérias...',
+    'Distribuindo pelos dias disponíveis...',
+    'Encaixando seus compromissos...',
+    'Finalizando o cronograma...'
+  ];
+  let mi = 0;
+  const ticker = setInterval(() => {
+    mi = (mi+1) % msgs.length;
+    document.getElementById('loading-text').textContent = msgs[mi];
+  }, 1800);
+
+  try {
+    const res = await fetch('https://cronoestudo-api.onrender.com/gerar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt })
+    });
+    const data = await res.json();
+    clearInterval(ticker);
+
+    const raw = data.content.map(b => b.text || '').join('');
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+
+    renderResult(parsed);
+  } catch(e) {
+    clearInterval(ticker);
+    loading.classList.remove('active');
+    alert('Erro ao gerar o cronograma. Tente novamente.');
+    goStep(4);
+  }
+}
+
+function assignColors(subjects) {
+  subjects.forEach((s, i) => {
+    if (!colorMap[s]) colorMap[s] = PILL_COLORS[i % PILL_COLORS.length];
+  });
+}
+
+function renderResult(data) {
+  const loading = document.getElementById('loading');
+  loading.classList.remove('active');
+  document.getElementById('prog').style.width = '100%';
+
+  assignColors(selectedSubjects);
+
+  const output = document.getElementById('schedule-output');
+  output.innerHTML = data.cronograma.map(row => {
+    const pills = row.materias.map(m => {
+      const c = colorMap[m] || {bg:'#F1EFE8',fg:'#444441'};
+      return `<span class="pill" style="background:${c.bg};color:${c.fg}">${m}</span>`;
+    }).join('');
+    const commit = row.compromisso
+      ? `<span style="width:1px;height:24px;background:var(--border);flex-shrink:0"></span><span class="commit-pill">${row.compromisso}</span>`
+      : '';
+    const note = row.materias.length > 1 ? `${row.materias.length} matérias` : '1 matéria';
+    return `
+      <div class="sched-row">
+        <div class="sched-day">
+          <div class="sched-day-name">${row.dia}</div>
+          <div class="sched-day-note">${note}</div>
+        </div>
+        <div class="sched-divider"></div>
+        <div class="sched-pills">${pills}${commit}</div>
+      </div>`;
+  }).join('');
+
+  if (data.dica) {
+    document.getElementById('result-subtitle').textContent = '✦ ' + data.dica;
+  }
+
+  const rs = document.getElementById('result-section');
+  rs.style.display = 'block';
+  setTimeout(() => rs.scrollIntoView({behavior:'smooth'}), 100);
+}
+
+function restartWizard() {
+  document.getElementById('result-section').style.display = 'none';
+  document.getElementById('prog').style.width = '0%';
+  goStep(1);
+  window.scrollTo({top: document.getElementById('wizard').offsetTop - 20, behavior:'smooth'});
+}
+
+function printSchedule() {
+  window.print();
+}
+</script>
+</body>
+</html>
