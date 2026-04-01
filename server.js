@@ -10,22 +10,31 @@ app.post('/gerar', async (req, res) => {
   if (!prompt) return res.status(400).json({ error: 'Prompt ausente' });
 
   try {
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
+    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-api-key': process.env.ANTHROPIC_API_KEY,
-        'anthropic-version': '2023-06-01'
+        'Authorization': `Bearer ${process.env.GROQ_API_KEY}`
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
+        model: 'llama-3.3-70b-versatile',
         max_tokens: 1000,
-        messages: [{ role: 'user', content: prompt }]
+        messages: [
+          {
+            role: 'system',
+            content: 'Você é um especialista em cronogramas de estudos. Responda APENAS com JSON válido, sem markdown, sem explicações, sem texto adicional.'
+          },
+          {
+            role: 'user',
+            content: prompt
+          }
+        ]
       })
     });
 
     const data = await response.json();
-    res.json(data);
+    const text = data.choices?.[0]?.message?.content || '';
+    res.json({ content: [{ text }] });
   } catch (e) {
     res.status(500).json({ error: 'Erro ao chamar a API' });
   }
